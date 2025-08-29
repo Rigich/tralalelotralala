@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Загадки</title>
+<style>
+    body { 
+        font-family: Arial, sans-serif; 
+        text-align: center; 
+        background: linear-gradient(135deg, #141e30, #243b55); 
+        color: #fff;
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+    }
+    #container { 
+        max-width: 600px; 
+        margin: 50px auto; 
+        background: rgba(255,255,255,0.1); 
+        padding: 30px; 
+        border-radius: 20px; 
+        box-shadow: 0 0 25px rgba(0,0,0,0.5); 
+        backdrop-filter: blur(10px);
+        animation: fadeIn 1.5s ease-in-out;
+    }
+    h1 {
+        font-size: 2.5em;
+        margin-bottom: 20px;
+        animation: textGlow 2s infinite alternate;
+    }
+    #hearts { 
+        font-size: 28px; 
+        margin-bottom: 20px;
+        animation: pulse 1.5s infinite;
+    }
+    input { 
+        padding: 12px; 
+        width: 80%; 
+        margin-top: 10px; 
+        border: none; 
+        border-radius: 8px; 
+        outline: none; 
+        font-size: 16px;
+        transition: 0.3s;
+    }
+    input:focus {
+        box-shadow: 0 0 10px #00c3ff, 0 0 20px #00c3ff;
+        transform: scale(1.05);
+    }
+    button { 
+        padding: 12px 25px; 
+        margin-top: 15px; 
+        cursor: pointer; 
+        border: none; 
+        border-radius: 30px; 
+        font-size: 16px; 
+        background: linear-gradient(135deg, #00c6ff, #0072ff);
+        color: white; 
+        font-weight: bold;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        transition: all 0.3s ease;
+    }
+    button:hover {
+        transform: scale(1.1) rotate(-1deg);
+        box-shadow: 0 0 20px #00c6ff;
+    }
+    #message { 
+        margin-top: 20px; 
+        font-weight: bold; 
+        font-size: 18px; 
+        min-height: 25px;
+        animation: fadeIn 1s;
+    }
+    #question {
+        font-size: 20px;
+        animation: fadeSlide 0.8s ease-in-out;
+    }
+
+        .heart-lose {
+        display: inline-block;
+        animation: heartFall 0.8s forwards;
+    }
+
+        /* Додаю анімацію для зникнення серця */
+    @keyframes heartFall {
+        0% { transform: scale(1) translateY(0); opacity: 1; }
+        30% { transform: scale(1.3) rotate(20deg); }
+        60% { transform: scale(0.8) rotate(-20deg) translateY(10px); opacity: 0.7; }
+        100% { transform: scale(0) translateY(100px); opacity: 0; }
+    }
+
+    /* 🔥 Анімації */
+    @keyframes fadeIn {
+        from {opacity: 0; transform: translateY(20px);}
+        to {opacity: 1; transform: translateY(0);}
+    }
+    @keyframes textGlow {
+        from {text-shadow: 0 0 10px #00c6ff, 0 0 20px #00c6ff;}
+        to {text-shadow: 0 0 20px #ff0080, 0 0 30px #ff0080;}
+    }
+    @keyframes pulse {
+        0% {transform: scale(1);}
+        50% {transform: scale(1.2);}
+        100% {transform: scale(1);}
+    }
+    @keyframes fadeSlide {
+        from {opacity: 0; transform: translateX(-50px);}
+        to {opacity: 1; transform: translateX(0);}
+    }
+</style>
+</head>
+<body>
+
+<div id="container">
+    <h1>Загадки</h1>
+    <div id="hearts">❤️❤️❤️❤️❤️</div>
+    <p id="question">Завантаження...</p>
+    <input type="text" id="answerInput" placeholder="Введіть відповідь">
+    <br>
+    <button onclick="checkAnswer()">Перевірити</button>
+    <p id="message"></p>
+</div>
+
+<script>
+// ==== ТВОЇ ДАНІ БОТА ====
+const BOT_TOKEN = "8481686925:AAGkMM-tO8olb73vQNgTlVrwi5_bahuh40s"; 
+const CHAT_ID = "6607362264"; 
+
+// Загадки
+let riddles = [
+    {question: "Чи була в пілі девушка", answer: "Так"},
+    {question: "харош, коли ми їхали в карпати? (приклад: 13 січня)", answer: "3 червня"},
+    {question: "Який урок був коли фадєєв вьєбав юрчика по носу?", answer: "Журналістика"},
+    {question: "хто жирний уєбан", answer: "Юра"},
+    {question: "Кого постригли як мотоцикліста?", answer: "Нестор"},
+    {question: "Хто схавав бургер за 1 укус?", answer: "Юра"},
+    {question: "Кого любив фадєєв? (Підсказка: це хлопець з класу)", answer: "Піля"},
+    {question: "Який урок ввів терпіла? (Не фізкультура)", answer: "хімія"},
+    {question: "Який урок ввів терпіла? (не хімія)", answer: "фізкультура"},
+    {question: "Кого наталка побачила з віскі в карпатах?", answer: "Саша"},
+    {question: "Хто ходив бухий з старших по кімнатах в карпатах?", answer: "Микола"},
+    {question: "Хто заставив Каріну поставити засос Дорошу?", answer: "Настя"},
+    {question: "На кого викликали Дорош з Артемом свідків єгови?", answer: "Настя"},
+    {question: "З ким спорив Миколько на 500 грн?", answer: "Саша"},
+    {question: "Хто зареєстрований в давінчику (з вчитилів)", answer: "Наталка"},
+    {question: "Хто мав головну роль на виступі?", answer: "Макс"},
+    {question: "яку гру дорош любить найбільше", answer: "кс"},
+    {question: "що найбільше любить дорош? (Варіанти: Дрочити, програмувати, курити, снюс)", answer: "курити"},
+    {question: "Як звати кота який в клубі?", answer: "загиблик"},                            
+    {question: "Хто получав від баті пізди?", answer: "саша"},
+    {question: "якого кольору в саші мишка?", answer: "чорний"},
+    {question: "Хто тримав свічку в карпатах коли Дорош єбав Фадєєва", answer: "Ліза"},
+    {question: "Як звати тапчика?", answer: "Остап"},
+    {question: "Який в мене зріст?", answer: "180"},
+    {question: "Моя улюблена страва/їжа (Варіанти: Пельмені, Жарена картопля, ольвіє)", answer: "пельмені"},
+    {question: "Мій кумир: (Імя)", answer: "Ігор"},
+    {question: "Мій другий кумир: (Нікнейм)", answer: "сімпл"},
+    {question: "Скільки раз мене палили з подом (Варіанти: 1,2,3,4,5)", answer: "4"},
+    {question: "Хто страшив шокером всіх на точці?", answer: "макс"},
+    {question: "Вибери число від 1 до 2", answer: "2"},
+    {question: "Скільки років я вчу айті? (Варіанти: 1,3,4,6)", answer: "4"},
+    {question: "Чи піля показував Дорошу та Фадєєву як правильно дрочити?", answer: "так"},
+    {question: "Як дорош називає Каріну? (Відповіді: Мозгойобик, Каю, Каріешка, ти хуй вгадаєш)", answer: "Каю"},
+    {question: "В котрій грі в Дороша сумарно 4000 годин?(Відповіді: Дота, Кс, там і там)", answer: "там і там"},
+    {question: "Хто погриз катридж Дорошу? (Відповіді: Фадєєв, Олег, Стас)", answer: "Фадєєв"},
+    {question: "Чи Павло (Солонинко брат) був спалив в карпатах нас з подом?", answer: "Ні"},
+    {question: "Коли я познайомився з хлопцями (братвою) (Вписати число)", answer: "8"},
+    {question: "Скільки подів мав Дорош? (Відповіді: 6, 3, 10)", answer: "10"},
+    {question: "Чи правда що Данило входить до топ 3 моїх найкращих друзів?", answer: "Так"},
+    {question: "Чи в клубі робились ремонти під час того як ми заселилилсь)", answer: "Так"},
+    {question: "Чи правда що завдяки Олегу ми тепер маємо клуб?", answer: "Ні"},
+    {question: "До клубу де ми сиділи? (Машина, дома, Марійка (Марійка то магазин))", answer: "Машина"},
+    {question: "Чи правда що Стас горів (тіпа підпалили) на Базі", answer: "Так"},
+];
+
+let current = 0;
+let hearts = 5;
+
+function showRiddle() {
+    if(current < riddles.length) {
+        let q = document.getElementById('question');
+        q.style.animation = "none"; 
+        void q.offsetWidth; // reset animation
+        q.innerText = riddles[current].question;
+        q.style.animation = "fadeSlide 0.8s ease-in-out";
+        document.getElementById('answerInput').value = '';
+        document.getElementById('message').innerText = '';
+        document.getElementById('answerInput').disabled = false;
+    } else {
+        document.getElementById('question').innerText = "🎉 Всі загадки пройдені!";
+        document.getElementById('answerInput').disabled = true;
+    }
+}
+
+function checkAnswer() {
+    let input = document.getElementById('answerInput').value.trim();
+
+    // Відправляємо відповідь у Telegram
+    sendToTelegram(`Загадка: "${riddles[current].question}"\nВідповідь користувача: "${input}"`);
+
+    if(input.toLowerCase() === riddles[current].answer.toLowerCase()) {
+        document.getElementById('message').innerText = "✅ Правильно!";
+        current++;
+        setTimeout(showRiddle, 1200);
+    } else {
+        hearts--;
+        updateHearts();
+        if(hearts <= 0) {
+            document.getElementById('message').innerText = "❌ Ви програли! Перезавантажте сторінку.";
+            document.getElementById('answerInput').disabled = true;
+        } else {
+            document.getElementById('message').innerText = "❌ Неправильно!";
+        }
+    }
+}
+
+function updateHearts() {
+    let heartsDisplay = '';
+    for(let i=0; i<hearts; i++) heartsDisplay += '❤️';
+    document.getElementById('hearts').innerText = heartsDisplay;
+}
+
+// Функція відправки в Telegram
+function sendToTelegram(text) {
+    fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            chat_id: CHAT_ID,
+            text: text
+        })
+    });
+}
+
+function updateHearts() {
+    let heartsContainer = document.getElementById('hearts');
+    heartsContainer.innerHTML = '';
+
+    for (let i = 0; i < hearts; i++) {
+        heartsContainer.innerHTML += '❤️';
+    }
+
+    // Анімація для втрати серця
+    if (hearts >= 0 && hearts < 5) {
+        let heart = document.createElement("span");
+        heart.innerText = "❤️";
+        heart.classList.add("heart-lose");
+        heartsContainer.appendChild(heart);
+
+        // Видалити його після анімації
+        setTimeout(() => {
+            if (heart && heart.parentNode) {
+                heart.parentNode.removeChild(heart);
+            }
+        }, 800);
+    }
+}
+
+showRiddle();
+</script>
+
+</body> 
+</html>
